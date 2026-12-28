@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QUIZ_VLSMC｜VLSM 解題講義（C 版）</title>
+<meta name="claude:search" content="網路課程 VLSM 子網路切割的解題講義，以 192.168.XXX.0/24 小考 C 版為例，逐步算出各網段遮罩、位址範圍與介面 IP。含拓樸圖、位址分配圖、Packet Tracer 設定、常見錯誤、可列印學習單與課後練習；OSPF 段落以密碼鎖住。">
+<style>
+  .ho h2#sec-goals::before { content:"🎯"; margin-right:8px; }
+  .ho h2#sec-q::before { content:"📄"; margin-right:8px; }
+  .ho h2#sec-idea::before { content:"💭"; margin-right:8px; }
+  .ho h2#sec-s1::before { content:"①"; margin-right:8px; }
+  .ho h2#sec-s2::before { content:"②"; margin-right:8px; }
+  .ho h2#sec-s3::before { content:"③"; margin-right:8px; }
+  .ho h2#sec-bin::before { content:"🔢"; margin-right:8px; }
+  .ho h2#sec-lab::before { content:"🧪"; margin-right:8px; }
+  .ho h2#sec-err::before { content:"🛠️"; margin-right:8px; }
+  .ho h2#sec-ws::before { content:"✏️"; margin-right:8px; }
+  .ho h2#sec-quiz::before { content:"📝"; margin-right:8px; }
+  .ho table.ans .c { text-align:center; }
+  .ho details.sub { border:1px solid #2b6fd6; background:#fff; }
+  .ho details.sub > summary { color:#1d4f9e; }
+  .ho details.sub > summary::before { content:"🔄 "; }
+  .ho details.sub[open] > summary { margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid #d8dde3; }
+  .ho .bnet { background:#cfe3fb; border-radius:3px; padding:0 2px; }
+  .ho .bhost { background:#fff3b0; border-radius:3px; padding:0 2px; }
+  .ho table.bin code { font-size:1.05em; letter-spacing:1px; }
+  .ho .note ol { margin:4px 0; }
+
+  .ho { --ink:#1f2328; --quiet:#5b6470; --rule:#d8dde3; --tint:#f4f6f8; --ospf:#2b6fd6; --rip:#e8642c;
+        font-family: "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
+        color:var(--ink); line-height:1.75; font-size:16px; max-width:860px; margin:0 auto; padding:24px 20px 48px; }
+  .ho h1 { font-size:26px; line-height:1.35; margin:0 0 4px; }
+  .ho .meta { color:var(--quiet); font-size:14px; margin-bottom:28px; }
+  .ho h2 { font-size:21px; margin:40px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--rule); }
+  .ho h3 { font-size:17px; margin:24px 0 8px; }
+  .ho h4 { font-size:15.5px; margin:18px 0 6px; }
+  .ho p { margin:8px 0; }
+  .ho ul, .ho ol { padding-left:1.6em; margin:8px 0; }
+  .ho li { margin:4px 0; }
+  .ho code { font-family:Consolas,"Courier New",monospace; background:var(--tint); padding:1px 5px; border-radius:4px; font-size:.92em; }
+  .ho pre { background:#1f2328; color:#e6edf3; padding:14px 16px; border-radius:8px; overflow-x:auto; font-size:14px; line-height:1.55; margin:10px 0; }
+  .ho pre code { background:none; padding:0; color:inherit; }
+  .ho .tbl { overflow-x:auto; margin:12px 0; }
+  .ho table { border-collapse:collapse; width:100%; font-size:15px; }
+  .ho th, .ho td { border:1px solid var(--rule); padding:8px 10px; text-align:left; vertical-align:top; }
+  .ho th { background:var(--tint); font-weight:600; }
+  .ho .formula { background:var(--tint); border-radius:8px; padding:12px 16px; text-align:center; font-size:17px; margin:12px 0; }
+  .ho .frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 4px; }
+  .ho .frac span:first-child { border-bottom:1px solid var(--ink); padding:0 6px; }
+  .ho figure { margin:16px 0; }
+  .ho figure svg { width:100%; height:auto; display:block; border:1px solid var(--rule); border-radius:10px; background:#fff; }
+  .ho figcaption { color:var(--quiet); font-size:14px; margin-top:8px; }
+  .ho .hl-rip { color:var(--rip); font-weight:700; }
+  .ho .hl-ospf { color:var(--ospf); font-weight:700; }
+  .ho details { border:1px solid var(--rule); border-radius:8px; padding:10px 14px; margin:14px 0; background:#fafbfc; }
+  .ho summary { cursor:pointer; font-weight:600; }
+  .ho .lead { font-size:17px; }
+  .ho .toc { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 8px; padding:14px; background:var(--tint); border-radius:10px; }
+  .ho .toc a { display:inline-block; padding:7px 14px; border-radius:999px; background:#fff; border:1px solid var(--rule); color:var(--ink); text-decoration:none; font-size:15px; line-height:1.4; }
+  .ho .toc a:hover { border-color:var(--ospf); color:var(--ospf); }
+  .ho h2, .ho h3, .ho h4 { scroll-margin-top:12px; }
+  .ho .totop { text-align:right; margin:20px 0 0; font-size:14px; }
+  .ho .totop a { color:var(--quiet); text-decoration:none; }
+  .ho .totop a:hover { color:var(--ospf); }
+  .toc { scroll-margin-top:12px; }
+  .fab { z-index:50; box-shadow:0 3px 10px rgba(0,0,0,.25);  position:fixed; right:18px; bottom:18px; padding:10px 14px; border-radius:999px; background:#2b6fd6; color:#fff; text-decoration:none; font:600 14px/1 "Noto Sans TC","Microsoft JhengHei",sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.18); opacity:0; pointer-events:none; transition:opacity .2s; }
+  .fab.fab2 { bottom:64px; background:#fff; color:#2b6fd6; border:2px solid #2b6fd6; padding:8px 12px; }
+  .fab.show { opacity:1; pointer-events:auto; }
+  .ho .note { border-left:4px solid #2b6fd6; background:#eef4fd; border-radius:8px; padding:12px 16px; margin:16px 0; }
+  .ho .note-title { font-weight:700; margin-bottom:6px; }
+  .ho .note-title::before { margin-right:6px; }
+  .ho .note.add { border-left-color:#2b6fd6; background:#eef4fd; }
+  .ho .note.add .note-title { color:#1d4f9e; }
+  .ho .note.add .note-title::before { content:"💡"; }
+  .ho .note.key { border-left-color:#2f9e44; background:#edf8ef; }
+  .ho .note.key .note-title { color:#1f6e30; }
+  .ho .note.key .note-title::before { content:"⭐"; }
+  .ho .note.warn { border-left-color:#e8642c; background:#fff4ec; }
+  .ho .note.warn .note-title { color:#a8441a; }
+  .ho .note.warn .note-title::before { content:"⚠️"; }
+  .ho .note p { margin:4px 0; }
+  .ho .note ul { margin:4px 0; }
+  .ho .dl { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:12px 0 4px; }
+  .ho .dl-btn { display:inline-block; padding:9px 18px; border-radius:8px; background:#2b6fd6; color:#fff; text-decoration:none; font-weight:600; font-size:15px; }
+  .ho .dl-btn:hover { background:#1f5bb8; }
+  .ho .sid-box { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin:12px 0 6px; padding:10px 14px; border:2px dashed #e0a800; border-radius:10px; background:#fffbe8; }
+  .ho .sid-box label { font-weight:700; color:#7a5a00; }
+  .ho .sid-box input { width:5.5em; padding:6px 8px; font-size:17px; font-weight:700; text-align:center; border:1px solid #c9a400; border-radius:6px; }
+  .ho .sid-msg { font-size:14px; color:#6b5a1e; }
+  .ho .sid-msg.ok { color:#1b7a3a; font-weight:600; }
+  .ho .sid-msg.bad { color:#c0392b; font-weight:600; }
+  .ho .dl-hint { color:var(--quiet); font-size:14px; }
+  .ho .fill td { height:28px; }
+  .ho mark.hl { background:#fff1a8; color:inherit; padding:1px 3px; border-radius:3px; }
+  .ho details .tbl { overflow-x:visible; }
+  .ho .qtag { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; margin-right:4px; border-radius:999px; background:#eef4fd; color:#2b6fd6; text-decoration:none; border:1px solid #c9dbf6; }
+  /* emoji 裝飾（刪除此區塊即可恢復） */
+  .ho .ws { border:1px solid #c4cad2; border-radius:8px; padding:12px 14px 4px; margin:18px 0; background:#fff; }
+  .ho .ws-head { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:8px; }
+  .ho .ws-no { background:#1f2328; color:#fff; font-size:12.5px; font-weight:700; padding:2px 9px; border-radius:4px; white-space:nowrap; }
+  .ho .ws-title { font-weight:700; }
+  .ho .ws-tag { margin-left:auto; font-size:12.5px; color:#a8441a; white-space:nowrap; }
+  .ho .ws .tbl { margin:0 0 8px; overflow-x:visible; }
+  .ho .ws-q { margin:6px 0 10px; }
+  .ho .ws-q-title { font-weight:700; margin-bottom:4px; }
+  .ho .ws-q ol { margin:0; padding-left:22px; }
+  .ho .ws-q li { margin:6px 0 10px; }
+  .ho .ws-line { border-bottom:1px solid #c4cad2; height:26px; }
+  .ho details.locked .lock-box { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  .ho .lock-pw { padding:6px 10px; border:1px solid #c4cad2; border-radius:6px; font-size:14px; }
+  .ho .lock-btn { padding:6px 14px; border:0; border-radius:6px; background:#2b6fd6; color:#fff; font-size:14px; cursor:pointer; }
+  .ho .lock-hint { font-size:13px; color:#5b6470; }
+  .ho .lock-msg { font-size:13px; color:#c62828; }
+  .ho .sid-on { display:none; }
+  body.sid-set .ho .sid-on { display:inline; }
+  body.sid-set .ho .sid-off { display:none; }
+</style>
+
+</head>
+<body>
+<div class="ho" id="top">
+
+<h1>VLSM 子網路切割解題講義（小考 C 版）</h1>
+<p class="lead" style="margin-top:-4px">從「需要幾個位址」到「每張網卡填什麼」，一步一步完成最小浪費的 VLSM 配置</p>
+<div class="meta">DR. JOSEPH C.W. SHIH<span id="open-date"></span></div>
+<nav class="toc" id="toc" aria-label="章節導覽">
+  <a href="#sec-goals" data-go="sec-goals">學習目標</a>
+  <a href="#sec-q" data-go="sec-q">題目</a>
+  <a href="#sec-idea" data-go="sec-idea">解題觀念</a>
+  <a href="#sec-s1" data-go="sec-s1">步驟一 算大小</a>
+  <a href="#sec-s2" data-go="sec-s2">步驟二 排位址</a>
+  <a href="#sec-s3" data-go="sec-s3">步驟三 填介面</a>
+  <a href="#sec-bin" data-go="sec-bin">二進位驗算</a>
+  <a href="#sec-lab" data-go="sec-lab">Packet Tracer 實作</a>
+  <a href="#sec-err" data-go="sec-err">常見錯誤</a>
+  <a href="#sec-ws" data-go="sec-ws">學習單</a>
+  <a href="#sec-quiz" data-go="sec-quiz">課後練習</a>
+</nav>
+<div class="dl">
+  <a class="dl-btn" href="QUIZ_VLSMC.PDF" target="_blank" rel="noopener">⬇ 下載講義（QUIZ_VLSMC.PDF）</a>
+  <span class="dl-hint">可帶回家複習或列印，內容與本網頁相同。</span>
+</div>
+<div class="sid-box">
+  <label for="sid-in">🎓 請輸入你的學號末三碼：</label>
+  <input id="sid-in" type="text" inputmode="numeric" maxlength="3" placeholder="例如 123" autocomplete="off">
+  <span id="sid-msg" class="sid-msg">輸入 1～254 的數字後，講義裡所有的 <b>XXX</b> 都會換成你的號碼；留空就顯示 XXX。</span>
+</div>
+
+<h2 id="sec-goals">學習目標</h2>
+<p>本講義以小考的 <strong>C 版</strong>為例，完整示範 VLSM（Variable Length Subnet Mask，可變長度子網路遮罩）的解題流程。讀完後，學生應能：</p>
+<ol>
+  <li>依「工作站數 + 1（閘道）」算出每個網段需要的位址數，並選出最小的遮罩。</li>
+  <li>依「由大到小」的順序，從 .0 開始把網段排進 192.168.XXX.0/24。</li>
+  <li>寫出每個網段的網路位址、第一個可用、最後一個可用與廣播位址。</li>
+  <li>依題目規則填好路由器介面、PC 的 IP、遮罩與預設閘道，並在 Packet Tracer 中驗證。</li>
+</ol>
+<p class="totop"><a href="#top" data-go="top">▲ 回到頂端</a></p>
+
+<h2 id="sec-q">題目（C 版）</h2>
+<p>請使用 <strong>192.168.XXX.0/24</strong>，以 VLSM 最小浪費切割，各網段 PC 的 IP 請以<strong>最後一個可用 IP</strong>來分配。</p>
+<figure>
+<svg viewBox="0 0 840 320" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif">
+<path d="M174 90 L274 90 L286 100 L386 90" stroke="#d93a2b" stroke-width="3" fill="none"/>
+<text x="280" y="122" text-anchor="middle" font-size="13" fill="#d93a2b" font-weight="700">X 網段</text>
+<path d="M454 90 L554 90 L566 100 L666 90" stroke="#d93a2b" stroke-width="3" fill="none"/>
+<text x="560" y="122" text-anchor="middle" font-size="13" fill="#d93a2b" font-weight="700">Y 網段</text>
+<line x1="140" y1="110" x2="140" y2="238" stroke="#1f2328" stroke-width="2.5"/>
+<text x="152" y="174.0" text-anchor="start" font-size="12" fill="#5b6470" font-weight="400">F0/0</text>
+<line x1="420" y1="110" x2="340" y2="238" stroke="#1f2328" stroke-width="2.5"/>
+<text x="366.0" y="174.0" text-anchor="end" font-size="12" fill="#5b6470" font-weight="400">F0/0</text>
+<line x1="420" y1="110" x2="500" y2="238" stroke="#1f2328" stroke-width="2.5"/>
+<text x="474.0" y="174.0" text-anchor="start" font-size="12" fill="#5b6470" font-weight="400">F0/1</text>
+<line x1="700" y1="110" x2="700" y2="238" stroke="#1f2328" stroke-width="2.5"/>
+<text x="712" y="174.0" text-anchor="start" font-size="12" fill="#5b6470" font-weight="400">F0/0</text>
+<text x="178" y="76" text-anchor="start" font-size="12" fill="#5b6470" font-weight="400">S0/0</text>
+<text x="382" y="76" text-anchor="end" font-size="12" fill="#5b6470" font-weight="400">S0/1</text>
+<text x="458" y="76" text-anchor="start" font-size="12" fill="#5b6470" font-weight="400">S0/0</text>
+<text x="662" y="76" text-anchor="end" font-size="12" fill="#5b6470" font-weight="400">S0/1</text>
+<g transform="translate(140,90)"><ellipse cx="0" cy="8" rx="34" ry="12" fill="#2b6fd6"/><rect x="-34" y="-8" width="68" height="16" fill="#2b6fd6"/><ellipse cx="0" cy="-8" rx="34" ry="12" fill="#5b93e6" stroke="#2b6fd6"/>
+<path d="M-14 -8 h28 M8 -12 l6 4 -6 4 M-14 -8" stroke="#fff" stroke-width="2" fill="none"/>
+<text x="0" y="-26" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">Router0</text></g>
+<g transform="translate(420,90)"><ellipse cx="0" cy="8" rx="34" ry="12" fill="#2b6fd6"/><rect x="-34" y="-8" width="68" height="16" fill="#2b6fd6"/><ellipse cx="0" cy="-8" rx="34" ry="12" fill="#5b93e6" stroke="#2b6fd6"/>
+<path d="M-14 -8 h28 M8 -12 l6 4 -6 4 M-14 -8" stroke="#fff" stroke-width="2" fill="none"/>
+<text x="0" y="-26" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">Router1</text></g>
+<g transform="translate(700,90)"><ellipse cx="0" cy="8" rx="34" ry="12" fill="#2b6fd6"/><rect x="-34" y="-8" width="68" height="16" fill="#2b6fd6"/><ellipse cx="0" cy="-8" rx="34" ry="12" fill="#5b93e6" stroke="#2b6fd6"/>
+<path d="M-14 -8 h28 M8 -12 l6 4 -6 4 M-14 -8" stroke="#fff" stroke-width="2" fill="none"/>
+<text x="0" y="-26" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">Router2</text></g>
+<g transform="translate(140,250)"><rect x="-36" y="-12" width="72" height="24" rx="4" fill="#4a9e8f"/><path d="M-22 -4 h44 M-22 4 h44" stroke="#fff" stroke-width="2"/></g>
+<text x="140" y="284" text-anchor="middle" font-size="14" fill="#1f2328" font-weight="700">A 網段</text>
+<text x="140" y="302" text-anchor="middle" font-size="13" fill="#5b6470" font-weight="400">4 台工作站</text>
+<g transform="translate(340,250)"><rect x="-36" y="-12" width="72" height="24" rx="4" fill="#4a9e8f"/><path d="M-22 -4 h44 M-22 4 h44" stroke="#fff" stroke-width="2"/></g>
+<text x="340" y="284" text-anchor="middle" font-size="14" fill="#1f2328" font-weight="700">B 網段</text>
+<text x="340" y="302" text-anchor="middle" font-size="13" fill="#5b6470" font-weight="400">10 台工作站</text>
+<g transform="translate(500,250)"><rect x="-36" y="-12" width="72" height="24" rx="4" fill="#4a9e8f"/><path d="M-22 -4 h44 M-22 4 h44" stroke="#fff" stroke-width="2"/></g>
+<text x="500" y="284" text-anchor="middle" font-size="14" fill="#1f2328" font-weight="700">C 網段</text>
+<text x="500" y="302" text-anchor="middle" font-size="13" fill="#5b6470" font-weight="400">50 台工作站</text>
+<g transform="translate(700,250)"><rect x="-36" y="-12" width="72" height="24" rx="4" fill="#4a9e8f"/><path d="M-22 -4 h44 M-22 4 h44" stroke="#fff" stroke-width="2"/></g>
+<text x="700" y="284" text-anchor="middle" font-size="14" fill="#1f2328" font-weight="700">D 網段</text>
+<text x="700" y="302" text-anchor="middle" font-size="13" fill="#5b6470" font-weight="400">20 台工作站</text>
+</svg>
+<figcaption>圖 1　C 版拓樸：三台 2621XM 路由器以序列線（紅線）串接，四個區域網路各接一台 2950-24 交換器。</figcaption>
+</figure>
+<p>從圖上整理出六個要切的網段：</p>
+<div class="tbl"><table>
+<tr><th>網段</th><th>位置</th><th>需要連接的設備</th></tr>
+<tr><td>A 網段</td><td>Router0 F0/0</td><td>4 台工作站</td></tr>
+<tr><td>B 網段</td><td>Router1 F0/0</td><td>10 台工作站</td></tr>
+<tr><td>C 網段</td><td>Router1 F0/1</td><td>50 台工作站</td></tr>
+<tr><td>D 網段</td><td>Router2 F0/0</td><td>20 台工作站</td></tr>
+<tr><td>X 網段</td><td>Router0 S0/0 ↔ Router1 S0/1</td><td>兩端路由器介面</td></tr>
+<tr><td>Y 網段</td><td>Router1 S0/0 ↔ Router2 S0/1</td><td>兩端路由器介面</td></tr>
+</table></div>
+<aside class="note add"><div class="note-title">補充：A、B 版怎麼辦？</div>
+<p>三個版本的網段大小都是 50、20、10、4 台工作站加兩條序列線，只是大小不同的網段接在不同的路由器介面上。解法完全一樣：先算大小、由大到小排位址，最後再看「這個網段接在哪個介面」把 IP 填進表格。</p></aside>
+<p class="totop"><a href="#top" data-go="top">▲ 回到頂端</a></p>
+
+<h2 id="sec-idea">解題觀念</h2>
+<h3>為什麼要用 VLSM？</h3>
+<p>如果所有網段都用同一個遮罩（固定長度切割），就得照最大的 C 網段（50 台）來切，連只有 2 個位址的序列線也要分到 62 個可用位址，非常浪費。VLSM 允許<mark class="hl">每個網段用不同長度的遮罩</mark>，大網段給大區塊、小網段給小區塊，把浪費降到最低。</p>
+
+<h3>三個公式</h3>
+<div class="formula">可用位址數 = 2<sup>h</sup> − 2　（h = 主機位元數）</div>
+<div class="formula">前綴長度 = 32 − h　　區塊大小 = 2<sup>h</sup></div>
+<ul>
+  <li>減 2 是因為每個網段的<strong>第一個位址是網路位址</strong>、<strong>最後一個位址是廣播位址</strong>，兩者都不能給設備用。</li>
+  <li>選 h 的原則：找<mark class="hl">最小的 h，使 2<sup>h</sup> − 2 ≥ 需求位址數</mark>，這就是「最小浪費」。</li>
+</ul>
+
+<h3>速查表（第四個位元組）</h3>
+<div class="tbl"><table>
+<tr><th>前綴</th><th>遮罩</th><th>主機位元 h</th><th>區塊大小</th><th>可用位址數</th></tr>
+<tr><td>/25</td><td>255.255.255.128</td><td>7</td><td>128</td><td>126</td></tr>
+<tr><td>/26</td><td>255.255.255.192</td><td>6</td><td>64</td><td>62</td></tr>
+<tr><td>/27</td><td>255.255.255.224</td><td>5</td><td>32</td><td>30</td></tr>
+<tr><td>/28</td><td>255.255.255.240</td><td>4</td><td>16</td><td>14</td></tr>
+<tr><td>/29</td><td>255.255.255.248</td><td>3</td><td>8</td><td>6</td></tr>
+<tr><td>/30</td><td>255.255.255.252</td><td>2</td><td>4</td><td>2</td></tr>
+</table></div>
+<aside class="note key"><div class="note-title">重點：VLSM 三步驟</div>
+<ol>
+  <li><strong>算大小</strong>：每個網段需要幾個位址？對應哪個遮罩？</li>
+  <li><strong>排位址</strong>：由大到小，從 .0 開始一塊接一塊排下去。</li>
+  <li><strong>填介面</strong>：路由器介面拿第一個可用，PC 拿最後一個可用，PC 的閘道 = 同網段路由器介面。</li>
+</ol></aside>
+<p class="totop"><a href="#top" data-go="top">▲ 回到頂端</a></p>
+
+<h2 id="sec-s1">步驟一：算出每個網段的大小</h2>
+<p>關鍵在「需求位址數」：每個區域網路除了工作站，<mark class="hl">還要留一個位址給路由器介面（也就是 PC 的預設閘道）</mark>，所以需求 = 工作站數 + 1。序列線兩端各有一個路由器介面，需求 = 2。</p>
+<div class="tbl"><table>
+<tr><th>網段</th><th>工作站</th><th>需求位址數</th><th>主機位元 h</th><th>可用數 2<sup>h</sup>−2</th><th>前綴／遮罩</th><th>區塊大小</th></tr>
+<tr><td><strong>C</strong></td><td>50</td><td>50 + 1 = 51</td><td>6</td><td>62</td><td>/26　255.255.255.192</td><td>64</td></tr>
+<tr><td><strong>D</strong></td><td>20</td><td>20 + 1 = 21</td><td>5</td><td>30</td><td>/27　255.255.255.224</td><td>32</td></tr>
+<tr><td><strong>B</strong></td><td>10</td><td>10 + 1 = 11</td><td>4</td><td>14</td><td>/28　255.255.255.240</td><td>16</td></tr>
+<tr><td><strong>A</strong></td><td>4</td><td>4 + 1 = 5</td><td>3</td><td>6</td><td>/29　255.255.255.248</td><td>8</td></tr>
+<tr><td><strong>X</strong></td><td>—</td><td>2</td><td>2</td><td>2</td><td>/30　255.255.255.252</td><td>4</td></tr>
+<tr><td><strong>Y</strong></td><td>—</td><td>2</td><td>2</td><td>2</td><td>/30　255.255.255.252</td><td>4</td></tr>
+</table></div>
+<p>以 C 網段為例：需要 51 個位址。h = 5 只有 2<sup>5</sup>−2 = 30 個，不夠；h = 6 有 2<sup>6</sup>−2 = 62 個，夠用，所以選 h = 6，前綴 32 − 6 = /26。表格已依區塊大小<strong>由大到小</strong>排好，下一步就照這個順序排位址。</p>
+<figure>
+<svg viewBox="0 0 840 200" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif">
+<text x="118" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">255</text>
+<text x="304" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">255</text>
+<text x="490" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">255</text>
+<text x="676" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">192</text>
+<rect x="30" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="41.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="52" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="63.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="74" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="85.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="96" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="107.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="118" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="129.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="140" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="151.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="162" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="173.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="184" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="195.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="216" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="227.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="238" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="249.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="260" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="271.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="282" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="293.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="304" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="315.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="326" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="337.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="348" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="359.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="370" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="381.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="402" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="413.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="424" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="435.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="446" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="457.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="468" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="479.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="490" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="501.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="512" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="523.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="534" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="545.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="556" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="567.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="588" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="599.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="610" y="38" width="22" height="34" fill="#cfe3fb" stroke="#8a96a3" stroke-width="1"/>
+<text x="621.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">1</text>
+<rect x="632" y="38" width="22" height="34" fill="#fff3b0" stroke="#8a96a3" stroke-width="1"/>
+<text x="643.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">0</text>
+<rect x="654" y="38" width="22" height="34" fill="#fff3b0" stroke="#8a96a3" stroke-width="1"/>
+<text x="665.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">0</text>
+<rect x="676" y="38" width="22" height="34" fill="#fff3b0" stroke="#8a96a3" stroke-width="1"/>
+<text x="687.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">0</text>
+<rect x="698" y="38" width="22" height="34" fill="#fff3b0" stroke="#8a96a3" stroke-width="1"/>
+<text x="709.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">0</text>
+<rect x="720" y="38" width="22" height="34" fill="#fff3b0" stroke="#8a96a3" stroke-width="1"/>
+<text x="731.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">0</text>
+<rect x="742" y="38" width="22" height="34" fill="#fff3b0" stroke="#8a96a3" stroke-width="1"/>
+<text x="753.0" y="61" text-anchor="middle" font-size="14" fill="#1f2328">0</text>
+<text x="211.0" y="62" text-anchor="middle" font-size="18" font-weight="700" fill="#1f2328">.</text>
+<text x="397.0" y="62" text-anchor="middle" font-size="18" font-weight="700" fill="#1f2328">.</text>
+<text x="583.0" y="62" text-anchor="middle" font-size="18" font-weight="700" fill="#1f2328">.</text>
+<path d="M30 82 v8 H632 v-8" fill="none" stroke="#2b6fd6" stroke-width="2"/>
+<path d="M632 82 v8 H764 v-8" fill="none" stroke="#b08900" stroke-width="2"/>
+<text x="331.0" y="114" text-anchor="middle" font-size="15" font-weight="700" fill="#1d4f9e">Network field：26 bits</text>
+<text x="331.0" y="134" text-anchor="middle" font-size="13" fill="#1f2328">前綴 /26，遮罩中對應位元為 1</text>
+<text x="698.0" y="114" text-anchor="middle" font-size="15" font-weight="700" fill="#8a6a00">Host field：h = 6</text>
+<text x="698.0" y="134" text-anchor="middle" font-size="13" fill="#1f2328">2<tspan baseline-shift="super" font-size="10">6</tspan> − 2 = 62 個</text>
+<text x="420" y="176" text-anchor="middle" font-size="14" fill="#1f2328">全長 32 bits ＝ Network field 26 bits ＋ Host field 6 bits</text>
+</svg>
+<figcaption>圖 2　C 網段的 IP 位址結構：32 個位元分成 Network field（淺藍）與 Host field（淺黃）。主機位元 h = 6，所以遮罩為 255.255.255.192。</figcaption>
+</figure>
+<aside class="note add"><div class="note-title">補充：浪費了多少？</div>
+<p>C 浪費 62 − 51 = 11 個、D 浪費 30 − 21 = 9 個、B 浪費 14 − 11 = 3 個、A 浪費 6 − 5 = 1 個、X 與 Y 不浪費。六個網段共用掉 64 + 32 + 16 + 8 + 4 + 4 = <strong>128 個位址</strong>，剛好半個 /24，後面的 .128～.255 全部保留給未來擴充。</p></aside>
+<p class="totop"><a href="#top" data-go="top">▲ 回到頂端</a></p>
+
+<h2 id="sec-s2">步驟二：由大到小排位址</h2>
+<p>從 192.168.XXX.0 開始，依 C → D → B → A → X → Y 的順序，一塊接一塊往後排。每一塊的網路位址 = 上一塊的廣播位址 + 1。</p>
+<figure>
+<svg viewBox="0 0 840 130" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif">
+<text x="20" y="20" font-size="13" font-weight="700" fill="#1f2328">192.168.XXX.0/24 第四個位元組（.0～.127 依比例放大）</text>
+<rect x="20.0" y="32" width="310.0" height="50" fill="#2b6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="175.0" y="54" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">C /26</text>
+<text x="175.0" y="72" text-anchor="middle" font-size="12" fill="#fff">.0～.63</text>
+<rect x="330.0" y="32" width="155.0" height="50" fill="#2f9e44" stroke="#fff" stroke-width="1.5"/>
+<text x="407.5" y="54" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">D /27</text>
+<text x="407.5" y="72" text-anchor="middle" font-size="12" fill="#fff">.64～.95</text>
+<rect x="485.0" y="32" width="77.5" height="50" fill="#e8a33c" stroke="#fff" stroke-width="1.5"/>
+<text x="523.8" y="54" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">B /28</text>
+<text x="523.8" y="72" text-anchor="middle" font-size="12" fill="#fff">.96～.111</text>
+<rect x="562.5" y="32" width="38.8" height="50" fill="#8e5bd6" stroke="#fff" stroke-width="1.5"/>
+<text x="581.9" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">A</text>
+<text x="581.9" y="72" text-anchor="middle" font-size="12" fill="#fff">/29</text>
+<rect x="601.2" y="32" width="19.4" height="50" fill="#d93a2b" stroke="#fff" stroke-width="1.5"/>
+<text x="610.9" y="62" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">X</text>
+<rect x="620.6" y="32" width="19.4" height="50" fill="#e8642c" stroke="#fff" stroke-width="1.5"/>
+<text x="630.3" y="62" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Y</text>
+<rect x="646.0" y="32" width="174.0" height="50" fill="#eceff3" stroke="#c4cad2" stroke-dasharray="4 3"/>
+<text x="733.0" y="54" text-anchor="middle" font-size="14" font-weight="700" fill="#5b6470">保留未用</text><text x="733.0" y="72" text-anchor="middle" font-size="12" fill="#5b6470">.128～.255（128 個）</text>
+<line x1="20.0" y1="82" x2="20.0" y2="90" stroke="#1f2328"/>
+<text x="20.0" y="104" text-anchor="middle" font-size="12" fill="#1f2328">0</text>
+<line x1="330.0" y1="82" x2="330.0" y2="90" stroke="#1f2328"/>
+<text x="330.0" y="104" text-anchor="middle" font-size="12" fill="#1f2328">64</text>
+<line x1="485.0" y1="82" x2="485.0" y2="90" stroke="#1f2328"/>
+<text x="485.0" y="104" text-anchor="middle" font-size="12" fill="#1f2328">96</text>
+<line x1="562.5" y1="82" x2="562.5" y2="90" stroke="#1f2328"/>
+<text x="562.5" y="104" text-anchor="middle" font-size="12" fill="#1f2328">112</text>
+<line x1="601.2" y1="82" x2="601.2" y2="90" stroke="#1f2328"/>
+<text x="601.2" y="104" text-anchor="middle" font-size="12" fill="#1f2328">120</text>
+<line x1="620.6" y1="82" x2="620.6" y2="90" stroke="#1f2328"/>
+<text x="620.6" y="120" text-anchor="middle" font-size="12" fill="#1f2328">124</text>
+<line x1="640.0" y1="82" x2="640.0" y2="90" stroke="#1f2328"/>
+<text x="640.0" y="104" text-anchor="middle" font-size="12" fill="#1f2328">128</text>
+</svg>
+<figcaption>圖 3　位址分配圖：六個網段緊密排在 .0～.127，沒有任何空隙；.128～.255 保留未用。</figcaption>
+</figure>
+<div class="tbl"><table>
+<tr><th>網段</th><th>網路位址</th><th>第一個可用</th><th>最後一個可用</th><th>廣播位址</th><th>遮罩</th></tr>
+<tr><td><strong>C</strong> /26</td><td>192.168.XXX.0</td><td>.1</td><td>.62</td><td>.63</td><td>255.255.255.192</td></tr>
+<tr><td><strong>D</strong> /27</td><td>192.168.XXX.64</td><td>.65</td><td>.94</td><td>.95</td><td>255.255.255.224</td></tr>
+<tr><td><strong>B</strong> /28</td><td>192.168.XXX.96</td><td>.97</td><td>.110</td><td>.111</td><td>255.255.255.240</td></tr>
+<tr><td><strong>A</strong> /29</td><td>192.168.XXX.112</td><td>.113</td><td>.118</td><td>.119</td><td>255.255.255.248</td></tr>
+<tr><td><strong>X</strong> /30</td><td>192.168.XXX.120</td><td>.121</td><td>.122</td><td>.123</td><td>255.255.255.252</td></tr>
+<tr><td><strong>Y</strong> /30</td><td>192.168.XXX.124</td><td>.125</td><td>.126</td><td>.127</td><td>255.255.255.252</td></tr>
+</table></div>
+<p>算法很機械：<strong>網路位址 + 區塊大小 − 1 = 廣播位址</strong>。例如 D 網段：64 + 32 − 1 = 95；第一個可用 = 網路位址 + 1 = 65；最後一個可用 = 廣播位址 − 1 = 94。</p>
+<aside class="note warn"><div class="note-title">注意：為什麼一定要由大到小？</div>
+<p>每個區塊的網路位址必須是自己區塊大小的倍數（/26 只能從 0、64、128、192 開始；/27 只能從 0、32、64……開始）。由大到小排，每一塊的起點自然都會落在倍數上。如果先排小的，例如 A（/29）先放在 .0～.7，C（/26）就不能從 .8 開始，只能跳到 .64，中間 .8～.63 就變成難以利用的空洞。</p></aside>
+<p class="totop"><a href="#top" data-go="top">▲ 回到頂端</a></p>
+
+<h2 id="sec-s3">步驟三：填入每個介面的 IP</h2>
+<p>題目與本課程的規則：</p>
+<ul>
+  <li><strong>路由器的區網介面</strong>使用該網段<strong>第一個可用</strong> IP。</li>
+  <li><strong>PC</strong> 使用該網段<strong>最後一個可用</strong> IP（題目指定）。</li>
+  <li>PC 的<strong>預設閘道</strong> = 同一網段的路由器介面 IP；路由器本身的閘道欄填「不適用」。</li>
+  <li><strong>序列線</strong>：X 網段 Router0 用第一個可用（.121）、Router1 用第二個（.122）；Y 網段 Router1 用 .125、Router2 用 .126（左邊的路由器拿第一個可用）。</li>
+</ul>
+<figure>
+<svg viewBox="0 0 840 360" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif">
+<path d="M174 90 L274 90 L286 100 L386 90" stroke="#d93a2b" stroke-width="3" fill="none"/>
+<text x="280" y="152" text-anchor="middle" font-size="13" fill="#d93a2b" font-weight="700">X 網段（192.168.XXX.120/30）</text>
+<path d="M454 90 L554 90 L566 100 L666 90" stroke="#d93a2b" stroke-width="3" fill="none"/>
+<text x="560" y="152" text-anchor="middle" font-size="13" fill="#d93a2b" font-weight="700">Y 網段（192.168.XXX.124/30）</text>
+<line x1="140" y1="110" x2="140" y2="238" stroke="#1f2328" stroke-width="2.5"/>
+<text x="152" y="174.0" text-anchor="start" font-size="12" fill="#5b6470" font-weight="400">F0/0</text>
+<line x1="420" y1="110" x2="340" y2="238" stroke="#1f2328" stroke-width="2.5"/>
+<text x="366.0" y="174.0" text-anchor="end" font-size="12" fill="#5b6470" font-weight="400">F0/0</text>
+<line x1="420" y1="110" x2="500" y2="238" stroke="#1f2328" stroke-width="2.5"/>
+<text x="474.0" y="174.0" text-anchor="start" font-size="12" fill="#5b6470" font-weight="400">F0/1</text>
+<line x1="700" y1="110" x2="700" y2="238" stroke="#1f2328" stroke-width="2.5"/>
+<text x="712" y="174.0" text-anchor="start" font-size="12" fill="#5b6470" font-weight="400">F0/0</text>
+<text x="178" y="76" text-anchor="start" font-size="12" fill="#5b6470" font-weight="400">S0/0</text>
+<text x="382" y="76" text-anchor="end" font-size="12" fill="#5b6470" font-weight="400">S0/1</text>
+<text x="458" y="76" text-anchor="start" font-size="12" fill="#5b6470" font-weight="400">S0/0</text>
+<text x="662" y="76" text-anchor="end" font-size="12" fill="#5b6470" font-weight="400">S0/1</text>
+<text x="180" y="130" text-anchor="start" font-size="12" fill="#2b6fd6" font-weight="700">S0/0 .121</text>
+<text x="380" y="130" text-anchor="end" font-size="12" fill="#2b6fd6" font-weight="700">S0/1 .122</text>
+<text x="460" y="130" text-anchor="start" font-size="12" fill="#2b6fd6" font-weight="700">S0/0 .125</text>
+<text x="660" y="130" text-anchor="end" font-size="12" fill="#2b6fd6" font-weight="700">S0/1 .126</text>
+<g transform="translate(140,90)"><ellipse cx="0" cy="8" rx="34" ry="12" fill="#2b6fd6"/><rect x="-34" y="-8" width="68" height="16" fill="#2b6fd6"/><ellipse cx="0" cy="-8" rx="34" ry="12" fill="#5b93e6" stroke="#2b6fd6"/>
+<path d="M-14 -8 h28 M8 -12 l6 4 -6 4 M-14 -8" stroke="#fff" stroke-width="2" fill="none"/>
+<text x="0" y="-26" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">Router0</text></g>
+<g transform="translate(420,90)"><ellipse cx="0" cy="8" rx="34" ry="12" fill="#2b6fd6"/><rect x="-34" y="-8" width="68" height="16" fill="#2b6fd6"/><ellipse cx="0" cy="-8" rx="34" ry="12" fill="#5b93e6" stroke="#2b6fd6"/>
+<path d="M-14 -8 h28 M8 -12 l6 4 -6 4 M-14 -8" stroke="#fff" stroke-width="2" fill="none"/>
+<text x="0" y="-26" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">Router1</text></g>
+<g transform="translate(700,90)"><ellipse cx="0" cy="8" rx="34" ry="12" fill="#2b6fd6"/><rect x="-34" y="-8" width="68" height="16" fill="#2b6fd6"/><ellipse cx="0" cy="-8" rx="34" ry="12" fill="#5b93e6" stroke="#2b6fd6"/>
+<path d="M-14 -8 h28 M8 -12 l6 4 -6 4 M-14 -8" stroke="#fff" stroke-width="2" fill="none"/>
+<text x="0" y="-26" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">Router2</text></g>
+<g transform="translate(140,250)"><rect x="-36" y="-12" width="72" height="24" rx="4" fill="#4a9e8f"/><path d="M-22 -4 h44 M-22 4 h44" stroke="#fff" stroke-width="2"/></g>
+<text x="140" y="284" text-anchor="middle" font-size="14" fill="#1f2328" font-weight="700">A 網段</text>
+<text x="140" y="302" text-anchor="middle" font-size="13" fill="#5b6470" font-weight="400">4 台工作站</text>
+<text x="140" y="322" text-anchor="middle" font-size="12.5" fill="#2f9e44" font-weight="700">192.168.XXX.112/29</text>
+<text x="140" y="340" text-anchor="middle" font-size="12" fill="#1f2328" font-weight="400">閘道 .113｜PCA .118</text>
+<g transform="translate(340,250)"><rect x="-36" y="-12" width="72" height="24" rx="4" fill="#4a9e8f"/><path d="M-22 -4 h44 M-22 4 h44" stroke="#fff" stroke-width="2"/></g>
+<text x="340" y="284" text-anchor="middle" font-size="14" fill="#1f2328" font-weight="700">B 網段</text>
+<text x="340" y="302" text-anchor="middle" font-size="13" fill="#5b6470" font-weight="400">10 台工作站</text>
+<text x="340" y="322" text-anchor="middle" font-size="12.5" fill="#2f9e44" font-weight="700">192.168.XXX.96/28</text>
+<text x="340" y="340" text-anchor="middle" font-size="12" fill="#1f2328" font-weight="400">閘道 .97｜PCB .110</text>
+<g transform="translate(500,250)"><rect x="-36" y="-12" width="72" height="24" rx="4" fill="#4a9e8f"/><path d="M-22 -4 h44 M-22 4 h44" stroke="#fff" stroke-width="2"/></g>
+<text x="500" y="284" text-anchor="middle" font-size="14" fill="#1f2328" font-weight="700">C 網段</text>
+<text x="500" y="302" text-anchor="middle" font-size="13" fill="#5b6470" font-weight="400">50 台工作站</text>
+<text x="500" y="322" text-anchor="middle" font-size="12.5" fill="#2f9e44" font-weight="700">192.168.XXX.0/26</text>
+<text x="500" y="340" text-anchor="middle" font-size="12" fill="#1f2328" font-weight="400">閘道 .1｜PCC .62</text>
+<g transform="translate(700,250)"><rect x="-36" y="-12" width="72" height="24" rx="4" fill="#4a9e8f"/><path d="M-22 -4 h44 M-22 4 h44" stroke="#fff" stroke-width="2"/></g>
+<text x="700" y="284" text-anchor="middle" font-size="14" fill="#1f2328" font-weight="700">D 網段</text>
+<text x="700" y="302" text-anchor="middle" font-size="13" fill="#5b6470" font-weight="400">20 台工作站</text>
+<text x="700" y="322" text-anchor="middle" font-size="12.5" fill="#2f9e44" font-weight="700">192.168.XXX.64/27</text>
+<text x="700" y="340" text-anchor="middle" font-size="12" fill="#1f2328" font-weight="400">閘道 .65｜PCD .94</text>
+</svg>
+<figcaption>圖 4　C 版解答標註圖：綠字為各網段網路位址，下方為閘道（路由器介面）與 PC 的最後一碼。</figcaption>
+</figure>
+<h3>C 版位址分配表（解答）</h3>
+<p>答案卷的最後一碼補零成三位數（例如 .065），只是為了印刷時對齊好看；在路由器或 PC 上輸入 65 或 065 都可以。</p>
+<div class="tbl"><table class="ans">
+<tr><th>設備</th><th>介面</th><th class="c">IP 位址</th><th class="c">子網路遮罩</th><th class="c">預設閘道</th></tr>
+<tr><td rowspan="2">Router0</td><td>F0/0</td><td class="c">192.168.XXX.113</td><td class="c">255.255.255.248</td><td class="c">不適用</td></tr>
+<tr><td>S0/0</td><td class="c">192.168.XXX.121</td><td class="c">255.255.255.252</td><td class="c">不適用</td></tr>
+<tr><td rowspan="4">Router1</td><td>F0/0</td><td class="c">192.168.XXX.097</td><td class="c">255.255.255.240</td><td class="c">不適用</td></tr>
+<tr><td>F0/1</td><td class="c">192.168.XXX.001</td><td class="c">255.255.255.192</td><td class="c">不適用</td></tr>
+<tr><td>S0/0</td><td class="c">192.168.XXX.125</td><td class="c">255.255.255.252</td><td class="c">不適用</td></tr>
+<tr><td>S0/1</td><td class="c">192.168.XXX.122</td><td class="c">255.255.255.252</td><td class="c">不適用</td></tr>
+<tr><td rowspan="2">Router2</td><td>F0/0</td><td class="c">192.168.XXX.065</td><td class="c">255.255.255.224</td><td class="c">不適用</td></tr>
+<tr><td>S0/1</td><td class="c">192.168.XXX.126</td><td class="c">255.255.255.252</td><td class="c">不適用</td></tr>
+<tr><td>PCA</td><td>網卡</td><td class="c">192.168.XXX.118</td><td class="c">255.255.255.248</td><td class="c">192.168.XXX.113</td></tr>
+<tr><td>PCB</td><td>網卡</td><td class="c">192.168.XXX.110</td><td class="c">255.255.255.240</td><td class="c">192.168.XXX.097</td></tr>
+<tr><td>PCC</td><td>網卡</td><td class="c">192.168.XXX.062</td><td class="c">255.255.255.192</td><td class="c">192.168.XXX.001</td></tr>
+<tr><td>PCD</td><td>網卡</td><td class="c">192.168.XXX.094</td><td class="c">255.255.255.224</td><td class="c">192.168.XXX.065</td></tr>
+</table></div>
+<aside class="note key"><div class="note-title">重點：自我檢查三件事</div>
+<ul>
+  <li>PC 和它的閘道，<strong>遮罩必須相同</strong>（例如 PCA 與 Router0 F0/0 都是 .248）。</li>
+  <li>PC 的 IP 和閘道必須落在<strong>同一個網段範圍</strong>內（PCA .118 與閘道 .113 都在 .112～.119）。</li>
+  <li>序列線兩端的 IP 必須在<strong>同一個 /30</strong> 內（.121 與 .122 都在 .120～.123）。</li>
+</ul></aside>
+<p class="totop"><a href="#top" data-go="top">▲ 回到頂端</a></p>
+
+<h2 id="sec-bin">二進位驗算：A、B、C、D 四個網段</h2>
+<p>只要看第四個位元組。下面把四個網段逐一換成二進位，直線「|」左邊是<span class="bnet">網路位元</span>，右邊是<span class="bhost">主機位元</span>。看懂一個之後，其他三個都是同樣的規律：</p>
+<ul>
+  <li>網路位元在整個網段裡<strong>都不變</strong>。</li>
+  <li>主機位元<strong>全 0</strong> 是網路位址、<strong>全 1</strong> 是廣播位址，兩者都不能給設備使用。</li>
+  <li>主機位元<strong>只有</strong>最後一位是 1（00…01）就是第一個可用，給路由器；<strong>只有</strong>最後一位是 0、其餘全 1（11…10）就是最後一個可用，給 PC。</li>
+</ul>
+<h3>A 網段：4 台工作站，/29（第四個位元組：網路位元 5 個、主機位元 3 個）</h3>
+<div class="tbl"><table class="bin">
+<tr><th>項目</th><th>十進位</th><th>二進位（網路位元｜主機位元）</th></tr>
+<tr><td>遮罩</td><td>248</td><td><code><span class="bnet">11111</span>|<span class="bhost">000</span></code></td></tr>
+<tr><td>網路位址</td><td>112</td><td><code><span class="bnet">01110</span>|<span class="bhost">000</span></code>（主機位元全 0）</td></tr>
+<tr><td>第一個可用（Router0 F0/0）</td><td>113</td><td><code><span class="bnet">01110</span>|<span class="bhost">001</span></code></td></tr>
+<tr><td>最後一個可用（PCA）</td><td>118</td><td><code><span class="bnet">01110</span>|<span class="bhost">110</span></code></td></tr>
+<tr><td>廣播位址</td><td>119</td><td><code><span class="bnet">01110</span>|<span class="bhost">111</span></code>（主機位元全 1）</td></tr>
+</table></div>
+<p>網路位元 <code>01110</code> 在 .112～.119 都不變，所以 Router0 F0/0（.113）和 PCA（.118）屬於同一個網段。</p>
+<h3>B 網段：10 台工作站，/28（第四個位元組：網路位元 4 個、主機位元 4 個）</h3>
+<div class="tbl"><table class="bin">
+<tr><th>項目</th><th>十進位</th><th>二進位（網路位元｜主機位元）</th></tr>
+<tr><td>遮罩</td><td>240</td><td><code><span class="bnet">1111</span>|<span class="bhost">0000</span></code></td></tr>
+<tr><td>網路位址</td><td>96</td><td><code><span class="bnet">0110</span>|<span class="bhost">0000</span></code>（主機位元全 0）</td></tr>
+<tr><td>第一個可用（Router1 F0/0）</td><td>97</td><td><code><span class="bnet">0110</span>|<span class="bhost">0001</span></code></td></tr>
+<tr><td>最後一個可用（PCB）</td><td>110</td><td><code><span class="bnet">0110</span>|<span class="bhost">1110</span></code></td></tr>
+<tr><td>廣播位址</td><td>111</td><td><code><span class="bnet">0110</span>|<span class="bhost">1111</span></code>（主機位元全 1）</td></tr>
+</table></div>
+<p>網路位元 <code>0110</code> 在 .96～.111 都不變，所以 Router1 F0/0（.97）和 PCB（.110）屬於同一個網段。</p>
+<h3>C 網段：50 台工作站，/26（第四個位元組：網路位元 2 個、主機位元 6 個）</h3>
+<div class="tbl"><table class="bin">
+<tr><th>項目</th><th>十進位</th><th>二進位（網路位元｜主機位元）</th></tr>
+<tr><td>遮罩</td><td>192</td><td><code><span class="bnet">11</span>|<span class="bhost">000000</span></code></td></tr>
+<tr><td>網路位址</td><td>0</td><td><code><span class="bnet">00</span>|<span class="bhost">000000</span></code>（主機位元全 0）</td></tr>
+<tr><td>第一個可用（Router1 F0/1）</td><td>1</td><td><code><span class="bnet">00</span>|<span class="bhost">000001</span></code></td></tr>
+<tr><td>最後一個可用（PCC）</td><td>62</td><td><code><span class="bnet">00</span>|<span class="bhost">111110</span></code></td></tr>
+<tr><td>廣播位址</td><td>63</td><td><code><span class="bnet">00</span>|<span class="bhost">111111</span></code>（主機位元全 1）</td></tr>
+</table></div>
+<p>網路位元 <code>00</code> 在 .0～.63 都不變，所以 Router1 F0/1（.1）和 PCC（.62）屬於同一個網段。</p>
+<h3>D 網段：20 台工作站，/27（第四個位元組：網路位元 3 個、主機位元 5 個）</h3>
+<div class="tbl"><table class="bin">
+<tr><th>項目</th><th>十進位</th><th>二進位（網路位元｜主機位元）</th></tr>
+<tr><td>遮罩</td><td>224</td><td><code><span class="bnet">111</span>|<span class="bhost">00000</span></code></td></tr>
+<tr><td>網路位址</td><td>64</td><td><code><span class="bnet">010</span>|<span class="bhost">00000</span></code>（主機位元全 0）</td></tr>
+<tr><td>第一個可用（Router2 F0/0）</td><td>65</td><td><code><span class="bnet">010</span>|<span class="bhost">00001</span></code></td></tr>
+<tr><td>最後一個可用（PCD）</td><td>94</td><td><code><span class="bnet">010</span>|<span class="bhost">11110</span></code></td></tr>
+<tr><td>廣播位址</td><td>95</td><td><code><span class="bnet">010</span>|<span class="bhost">11111</span></code>（主機位元全 1）</td></tr>
+</table></div>
+<p>網路位元 <code>010</code> 在 .64～.95 都不變，所以 Router2 F0/0（.65）和 PCD（.94）屬於同一個網段。</p>
+<p class="totop"><a href="#top" data-go="top">▲ 回到頂端</a></p>
+
+<h2 id="sec-lab">Packet Tracer 實作</h2>
+<aside class="note warn"><div class="note-title">注意：實作請換成自己的數字</div>
+<p><span class="sid-off">指令中的 <strong>XXX</strong> 請換成你的學號末三碼；也可以在頁首輸入，講義會自動替換。</span><span class="sid-on">下方指令已依你在頁首輸入的學號末三碼換好，可以直接照著輸入。</span></p></aside>
+<h3 id="sec-lab-r">1. 路由器介面設定</h3>
+<p>提醒：2621XM 預設沒有序列埠，請先關閉電源、加裝 WIC-2T 模組，再開機設定 S0/0、S0/1。</p>
+<pre><code>! Router0
+enable
+configure terminal
+hostname Router0
+interface fastEthernet 0/0
+ ip address 192.168.XXX.113 255.255.255.248
+ no shutdown
+interface serial 0/0
+ ip address 192.168.XXX.121 255.255.255.252
+ no shutdown
+end</code></pre>
+<pre><code>! Router1
+enable
+configure terminal
+hostname Router1
+interface fastEthernet 0/0
+ ip address 192.168.XXX.97 255.255.255.240
+ no shutdown
+interface fastEthernet 0/1
+ ip address 192.168.XXX.1 255.255.255.192
+ no shutdown
+interface serial 0/0
+ ip address 192.168.XXX.125 255.255.255.252
+ no shutdown
+interface serial 0/1
+ ip address 192.168.XXX.122 255.255.255.252
+ no shutdown
+end</code></pre>
+<pre><code>! Router2
+enable
+configure terminal
+hostname Router2
+interface fastEthernet 0/0
+ ip address 192.168.XXX.65 255.255.255.224
+ no shutdown
+interface serial 0/1
+ ip address 192.168.XXX.126 255.255.255.252
+ no shutdown
+end</code></pre>
+<aside class="note warn"><div class="note-title">注意：記得存兩個檔</div><p>① 每台路由器在特權模式輸入 <code>copy running-config startup-config</code>（按 Enter 確認），把設定存進路由器；② 再到 Packet Tracer 選 File → Save，存整個 .pkt 檔。<mark class="hl">兩個都要存</mark>，少一個下次打開設定就不見了。</p></aside>
+<h3 id="sec-lab-route">2. 設定路由協定</h3>
+<p>介面設定好之後，每台路由器只認識自己直接相連的網段。要讓四個區域網路互通，還需要路由協定。下面 2A 和 2B 是兩種做法，<mark class="hl"><strong>擇一設定即可</strong></mark>。</p>
+
+<h4 id="sec-lab-rip">2A. RIP 第 2 版（RIPv2）</h4>
+<p>VLSM 的各網段遮罩不同，路由更新必須帶著遮罩，所以要用 <strong>RIPv2</strong>。RIPv1 不帶遮罩，不能用在 VLSM。三台路由器輸入相同的指令：</p>
+<pre><code>! Router0、Router1、Router2 都輸入相同指令
+configure terminal
+router rip
+ version 2
+ no auto-summary
+ network 192.168.XXX.0
+end</code></pre>
+<ul>
+  <li><code>version 2</code>：改用第 2 版，路由更新會帶子網路遮罩。</li>
+  <li><code>no auto-summary</code>：關閉自動彙總，路由器會通告 /26、/27 這些子網路，而不是只通告 192.168.XXX.0/24。本題 6 個網段都在同一個 C 類網路內，不關也不會出錯，但遇到跨不同 C 類網路的拓樸就會出問題，請養成習慣加上。</li>
+  <li><code>network 192.168.XXX.0</code>：RIP 的 network 只寫有類別（classful）網路位址，不寫遮罩；本題是 C 類，所以寫 192.168.XXX.0。本題 6 個網段都屬於 192.168.XXX.0，所以<strong>每台只要一行</strong>，就會啟用所有介面。</li>
+</ul>
+<p>設定完成約 30 秒後，在 Router0 執行 <code>show ip route</code>，應看到 2 筆 C 與 4 筆 R：</p>
+<pre><code>Router0# show ip route
+（中間省略）
+     192.168.XXX.0/24 is variably subnetted, 6 subnets, 5 masks
+R       192.168.XXX.0/26 [120/1] via 192.168.XXX.122, 00:00:12, Serial0/0
+R       192.168.XXX.64/27 [120/2] via 192.168.XXX.122, 00:00:12, Serial0/0
+R       192.168.XXX.96/28 [120/1] via 192.168.XXX.122, 00:00:12, Serial0/0
+C       192.168.XXX.112/29 is directly connected, FastEthernet0/0
+C       192.168.XXX.120/30 is directly connected, Serial0/0
+R       192.168.XXX.124/30 [120/1] via 192.168.XXX.122, 00:00:12, Serial0/0</code></pre>
+<p><code>[120/1]</code> 的 120 是 RIP 的管理距離，1 是躍點數（hop）。D 網段在 Router2，要經過 Router1、Router2 兩台，所以是 <code>[120/2]</code>。</p>
+<p>💾 RIP 設定好、路由表正確之後，別忘了再做一次兩個存檔。</p>
+
+<h4 id="sec-lab-ospf">2B. OSPF</h4>
+<p>本段屬於後續上課進度，暫不開放，上到 OSPF 時老師會公布密碼。</p>
+<details class="sub"><summary>如果先前已經做好 RIPv2</summary>
+<p>RIP 和 OSPF 擇一即可。已經做過 2A 的同學，請先把 RIP 停掉，再設定 OSPF。</p>
+<p><strong>步驟 1：在三台路由器停止 RIP</strong>（以 Router0 為例，Router1、Router2 做法相同）</p>
+<pre><code>Router0# configure terminal
+Router0(config)# no router rip
+Router0(config)# end
+Router0# show ip route
+（中間省略）
+     192.168.XXX.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.XXX.112/29 is directly connected, FastEthernet0/0
+C       192.168.XXX.120/30 is directly connected, Serial0/0</code></pre>
+<p><code>no router rip</code> 會把整段 RIP 設定（包含 version 2、no auto-summary 和 network）一次刪掉。刪掉之後，路由表裡的 R 全部消失，只剩自己直接相連的 2 筆 C，遠端的 4 個網段暫時學不到，這是正常的，設定好 OSPF 後就會再學回來。</p>
+<p><strong>步驟 2：設定 OSPF</strong></p>
+<p>依下方「OSPF 設定與練習」的 network 指令，在三台路由器分別輸入。注意 OSPF 的 network 要寫<strong>每一個直接相連的子網路，加上萬用遮罩與 area 0</strong>，和 RIP 只寫一行 <code>network 192.168.XXX.0</code> 的寫法不同。設定完成後，路由表中遠端的 4 個網段會改以 O 開頭。</p>
+<aside class="note add"><div class="note-title">補充：為什麼要先停掉 RIP？</div>
+<p>兩種協定同時執行時，路由器會從 RIP 和 OSPF 學到同樣的網段。路由器只會把管理距離較小的放進路由表：OSPF 是 110，RIP 是 120，所以路由表只會看到 O。RIP 雖然看不到，卻仍在背景每 30 秒送一次更新。這樣不但浪費頻寬，也很難判斷自己的 OSPF 到底有沒有設定對。先停掉 RIP，才能確定看到的 O 路由真的是 OSPF 學來的。</p></aside>
+<aside class="note key"><div class="note-title">延伸學習：RIP 與 OSPF 有什麼不同？</div>
+<p>本講義只示範兩種協定的設定方法。RIP（距離向量，看跳數）與 OSPF（鏈路狀態，看 Cost）的運作原理有什麼差異、為什麼可能選出不同的路徑，請在完成本實作後，接著學習另一份講義<strong>《距離向量 vs 鏈路狀態：RIP 與 OSPF 比較講義》</strong>（製作中）。</p></aside>
+</details>
+<details class="locked" data-label="OSPF 設定與練習（後續進度）"><summary>🔒 OSPF 設定與練習（後續進度）（需輸入密碼）</summary>
+<div class="lock-box"><input type="password" class="lock-pw" placeholder="請輸入教師密碼" aria-label="密碼"><span class="lock-hint">提示：師母生日</span><button type="button" class="lock-btn">解鎖</button><span class="lock-msg"></span></div>
+<div class="lock-content" data-enc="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"></div>
+</details>
+
+<h3 id="sec-lab-pc">3. PC 設定</h3>
+<p>點選 PC → Desktop → IP Configuration，選 Static，依位址分配表輸入 IP、遮罩與預設閘道。例如 PCA：IP 192.168.XXX.118、遮罩 255.255.255.248、閘道 192.168.XXX.113。</p>
+
+<h3 id="sec-lab-verify">4. 驗證</h3>
+<ul>
+  <li><code>show ip interface brief</code>：<strong>有用到的</strong>介面 IP 正確，Status 與 Protocol 都是 up（沒接線的介面顯示 administratively down 是正常的）。</li>
+  <li>每台 PC 先 <code>ping</code> 自己的預設閘道，全部要成功。</li>
+  <li>完成第 2 步（2A 或 2B）之後，PCA <code>ping 192.168.XXX.94</code>（PCD）要成功，四台 PC 彼此都要能 ping 通。</li>
+  <li>PCA 執行 <code>tracert 192.168.XXX.94</code>，應依序經過 .113 → .122 → .126，最後抵達 PCD（.94）。</li>
+</ul>
+<aside class="note warn"><div class="note-title">注意：驗證成功後，最後再存一次</div><p>① 每台路由器在特權模式輸入 <code>copy running-config startup-config</code>（按 Enter 確認），把設定存進路由器；② 再到 Packet Tracer 選 File → Save，存整個 .pkt 檔。<mark class="hl">兩個都要存</mark>，少一個下次打開設定就不見了。</p></aside>
+<p class="totop"><a href="#top" data-go="top">▲ 回到頂端</a></p>
+
+<h2 id="sec-err">常見錯誤</h2>
+<div class="tbl"><table>
+<tr><th>錯誤</th><th>後果</th><th>正確做法</th></tr>
+<tr><td>忘記 +1 給閘道</td><td>例如有 30 台工作站時只算 30，選了 /27（30 個），結果閘道沒位址可用</td><td>需求位址數 = 工作站數 + 1</td></tr>
+<tr><td>先排小網段</td><td>大網段的起點對不齊，中間出現空洞，可能排不下</td><td>一律由大到小排</td></tr>
+<tr><td>把網路位址或廣播位址給設備</td><td>例如 PCB 設成 .111（廣播位址），Packet Tracer 會拒絕或通訊失敗</td><td>只用第一個可用～最後一個可用</td></tr>
+<tr><td>PC 與閘道遮罩不同</td><td>PC 判斷錯誤「本網／他網」，ping 不到閘道</td><td>同網段的設備遮罩必須一致</td></tr>
+<tr><td>忘了存檔</td><td>只存 .pkt 沒在路由器存檔，或只在路由器存檔卻沒存 .pkt，下次打開設定就不見了</td><td>兩個都要存：每台路由器 <code>copy running-config startup-config</code>，再存整個 .pkt 檔</td></tr>
+</table></div>
+<p class="totop"><a href="#top" data-go="top">▲ 回到頂端</a></p>
+
+<h2 id="sec-ws">學習單</h2>
+<p>請先蓋住上方解答，自己完成以下兩張學習單，再對照參考答案。</p>
+<div class="ws" id="ws-1-1">
+<div class="ws-head"><span class="ws-no">學習單 1-1</span><span class="ws-title">VLSM C 版｜網段規劃表</span><span class="ws-tag">✏️ 請學生填寫</span></div>
+<div class="tbl"><table class="fill" style="table-layout:fixed">
+<colgroup><col style="width:9%"><col style="width:12%"><col style="width:10%"><col style="width:15%"><col style="width:13.5%"><col style="width:13.5%"><col style="width:13.5%"><col style="width:13.5%"></colgroup>
+<tr><th>網段</th><th>需求位址數<br>（含閘道）</th><th>前綴</th><th>遮罩</th><th>網路位址</th><th>第一個可用</th><th>最後一個可用</th><th>廣播位址</th></tr>
+<tr><td>C</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>D</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>B</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>A</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>X</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Y</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table></div>
+</div>
+<div class="ws" id="ws-1-2">
+<div class="ws-head"><span class="ws-no">學習單 1-2</span><span class="ws-title">VLSM C 版｜位址分配表</span><span class="ws-tag">✏️ 請學生填寫</span></div>
+<div class="tbl"><table class="fill" style="table-layout:fixed">
+<colgroup><col style="width:13%"><col style="width:11%"><col style="width:26%"><col style="width:24%"><col style="width:26%"></colgroup>
+<tr><th>設備</th><th>介面</th><th>IP 位址</th><th>子網路遮罩</th><th>預設閘道</th></tr>
+<tr><td>Router0</td><td>F0/0</td><td></td><td></td><td></td></tr>
+<tr><td>Router0</td><td>S0/0</td><td></td><td></td><td></td></tr>
+<tr><td>Router1</td><td>F0/0</td><td></td><td></td><td></td></tr>
+<tr><td>Router1</td><td>F0/1</td><td></td><td></td><td></td></tr>
+<tr><td>Router1</td><td>S0/0</td><td></td><td></td><td></td></tr>
+<tr><td>Router1</td><td>S0/1</td><td></td><td></td><td></td></tr>
+<tr><td>Router2</td><td>F0/0</td><td></td><td></td><td></td></tr>
+<tr><td>Router2</td><td>S0/1</td><td></td><td></td><td></td></tr>
+<tr><td>PCA</td><td>網卡</td><td></td><td></td><td></td></tr>
+<tr><td>PCB</td><td>網卡</td><td></td><td></td><td></td></tr>
+<tr><td>PCC</td><td>網卡</td><td></td><td></td><td></td></tr>
+<tr><td>PCD</td><td>網卡</td><td></td><td></td><td></td></tr>
+</table></div>
+<div class="ws-q"><div class="ws-q-title">想一想</div>
+<ol>
+  <li>D 網段只有 20 台工作站，為什麼不能用 /28？<div class="ws-line"></div><div class="ws-line"></div></li>
+  <li>本題六個網段排完後，還剩下哪一段位址？共有幾個？<div class="ws-line"></div><div class="ws-line"></div></li>
+</ol></div>
+</div>
+<details class="locked" data-label="參考答案"><summary>🔒 參考答案（需輸入密碼）</summary>
+<div class="lock-box"><input type="password" class="lock-pw" placeholder="請輸入教師密碼" aria-label="密碼"><span class="lock-hint">提示：老師生日</span><button type="button" class="lock-btn">解鎖</button><span class="lock-msg"></span></div>
+<div class="lock-content" data-enc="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"></div>
+</details>
+<p class="totop"><a href="#top" data-go="top">▲ 回到頂端</a></p>
+
+<h2 id="sec-quiz">課後練習</h2>
+<p>每題前的標籤是對應的段落，點標籤可跳回複習；解答收在題目下方，點開即可查看。</p>
+<details><summary><a class="qtag" href="#sec-s1" data-go="sec-s1">步驟一</a> 1. 若 D 網段改為 30 台工作站，D 網段應使用哪個遮罩？</summary>
+<p>答：需求 30 + 1 = 31 個位址。/27 只有 30 個可用，不夠，所以要用 /26（255.255.255.192，62 個可用）。</p></details>
+<details><summary><a class="qtag" href="#sec-s1" data-go="sec-s1">步驟一</a> 2. 為什麼 X、Y 網段用 /30 就好？</summary>
+<p>答：序列線是點對點連線，只有兩端兩個路由器介面需要位址。/30 有 2<sup>2</sup> − 2 = 2 個可用位址，剛好夠用、不浪費。</p></details>
+<details><summary><a class="qtag" href="#sec-s2" data-go="sec-s2">步驟二</a> 3. A 網段的網路位址為什麼是 .112？</summary>
+<p>答：前面依序排了 C（.0～.63）、D（.64～.95）、B（.96～.111），B 的廣播位址是 .111，下一塊從 .112 開始；112 也剛好是 A 的區塊大小 8 的倍數。</p></details>
+<details><summary><a class="qtag" href="#sec-s3" data-go="sec-s3">步驟三</a> 4. 若把 PCB 的 IP 設成 192.168.XXX.111，會發生什麼事？</summary>
+<p>答：.111 是 B 網段（.96/28）的廣播位址，不能指定給設備。Packet Tracer 會出現錯誤提示，或造成通訊失敗。PCB 應使用最後一個可用 .110。</p></details>
+<details><summary><a class="qtag" href="#sec-s3" data-go="sec-s3">步驟三</a> 5. PCB 的預設閘道是什麼？為什麼？</summary>
+<p>答：192.168.XXX.97。PCB 接在 B 網段（10 台，.96/28），B 網段的路由器介面是 Router1 F0/0，依規則使用第一個可用 .97。</p></details>
+
+<p class="totop"><a href="#top" data-go="top">▲ 回到頂端</a></p>
+</div>
+<a class="fab fab2 show" href="#" id="fab-sec" aria-label="回到本節開頭">↑ 本節開頭</a>
+<a class="fab show" href="#toc" data-go="toc" aria-label="回到章節選單">▲ 回到選單</a>
+
+<script>
+document.addEventListener("click",function(e){var a=e.target.closest("a[data-go]");if(!a)return;var t=document.getElementById(a.getAttribute("data-go"));if(!t)return;e.preventDefault();t.scrollIntoView({behavior:"smooth",block:"start"});});
+(function(){var m=["January","February","March","April","May","June","July","August","September","October","November","December"];var d=new Date();var el=document.getElementById("open-date");if(el){el.textContent=" ｜ "+String(d.getDate()).padStart(2,"0")+"-"+m[d.getMonth()]+"-"+d.getFullYear();}})();
+document.getElementById("fab-sec").addEventListener("click",function(e){e.preventDefault();
+var hs=document.querySelectorAll(".ho h2[id], .ho h3[id], .ho h4[id]"),best=null;
+for(var i=0;i<hs.length;i++){if(hs[i].offsetParent===null)continue;if(hs[i].getBoundingClientRect().top<=8)best=hs[i];else break;}
+(best||document.getElementById("top")).scrollIntoView({behavior:"smooth",block:"start"});});
+</script>
+<script>
+(function(){
+  var SALT="k4dwdv/PEzt4YfdZ/4EtkQ==", ITER=150000;
+  function b64(x){return Uint8Array.from(atob(x),function(c){return c.charCodeAt(0);});}
+  function derive(pw){
+    return crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]).then(function(k){
+      return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(SALT),iterations:ITER,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["decrypt"]);});
+  }
+  function dec(key,data){var b=b64(data);return crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12)).then(function(p){return new TextDecoder().decode(p);});}
+  function reveal(el,h){el.innerHTML=h;el.removeAttribute("data-enc");if(window.applySid)window.applySid();
+    var d=el.closest("details");d.querySelector(".lock-box").style.display="none";
+    d.querySelector("summary").textContent="🔓 "+d.getAttribute("data-label")+"（已解鎖）";}
+  function tryUnlock(box){
+    var pw=box.querySelector(".lock-pw").value, msg=box.querySelector(".lock-msg");
+    var mine=box.closest("details").querySelector(".lock-content");
+    msg.textContent="";
+    derive(pw).then(function(key){
+      return dec(key,mine.getAttribute("data-enc")).then(function(h){
+        reveal(mine,h);
+        document.querySelectorAll(".lock-content[data-enc]").forEach(function(el){
+          dec(key,el.getAttribute("data-enc")).then(function(h2){reveal(el,h2);},function(){});
+        });
+      });
+    }).catch(function(){msg.textContent="密碼錯誤，請再試一次。";});
+  }
+  document.querySelectorAll(".lock-box").forEach(function(box){
+    box.querySelector(".lock-btn").addEventListener("click",function(){tryUnlock(box);});
+    box.querySelector(".lock-pw").addEventListener("keydown",function(e){if(e.key==="Enter"){tryUnlock(box);}});
+  });
+})();
+</script><script>
+(function(){
+  var orig=new Map(), cur="XXX";
+  function scan(){
+    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),n;
+    while((n=w.nextNode())){ if(!orig.has(n) && n.nodeValue.indexOf("XXX")>=0 && !n.parentNode.closest(".sid-box")) orig.set(n,n.nodeValue); }
+  }
+  window.applySid=function(){ scan(); orig.forEach(function(v,n){ n.nodeValue=v.replace(/XXX/g,cur); }); };
+  var inp=document.getElementById("sid-in"), msg=document.getElementById("sid-msg");
+  var hint=msg.innerHTML;
+  function upd(){
+    var t=inp.value.trim();
+    if(t===""){cur="XXX";msg.className="sid-msg";msg.innerHTML=hint;}
+    else if(/^\d{1,3}$/.test(t) && +t>=1 && +t<=254){cur=String(+t);msg.className="sid-msg ok";msg.textContent="✔ 已套用：講義中的網段改為 192.168."+cur+".x";}
+    else {cur="XXX";msg.className="sid-msg bad";msg.textContent="✘ 請輸入 1～254 的數字（例如學號末三碼 255 以上請依老師規定調整）；目前仍顯示 XXX。";}
+    document.body.classList.toggle("sid-set",cur!=="XXX");
+    try{localStorage.setItem("vlsm-sid",t);}catch(e){}
+    window.applySid();
+  }
+  try{var s=localStorage.getItem("vlsm-sid");if(s)inp.value=s;}catch(e){}
+  inp.addEventListener("input",upd); upd();
+})();
+</script>
+
+</body>
+</html>
